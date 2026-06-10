@@ -26,10 +26,15 @@ html = html.replace('<link rel="manifest" href="manifest.webmanifest" />',
                     '<link rel="manifest" id="mfst" />')
 
 # 3) replace the service-worker registration block with a runtime manifest builder
-sw_block = """/* ---------- PWA: register service worker for offline use ---------- */
+sw_block = """/* ---------- PWA: register service worker + auto-reload on new version ---------- */
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').catch(()=>{/* ignore on insecure origins */});
+    navigator.serviceWorker.register('sw.js').then(reg=>{ reg.update(); }).catch(()=>{/* ignore on insecure origins */});
+  });
+  // When a new service worker takes control, reload once so the latest code shows.
+  let _reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(_reloaded)return;_reloaded=true;location.reload();
   });
 }"""
 
