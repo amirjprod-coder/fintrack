@@ -190,7 +190,7 @@
     <div class="logo">₣</div>
     <div>
       <h1>FinTrack</h1>
-      <div class="sub">Budget · Expenses · Debt</div>
+      <div class="sub">Budget · Expenses · Debt <span style="opacity:.55">· v2.0</span></div>
     </div>
     <div class="spacer"></div>
     <button class="icon-btn" id="exportBtn" title="Export / Backup">⤓</button>
@@ -872,10 +872,15 @@ $('#importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;
 
 renderAll();
 
-/* ---------- PWA: register service worker for offline use ---------- */
+/* ---------- PWA: register service worker + auto-reload on new version ---------- */
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{
-    navigator.serviceWorker.register('sw.js').catch(()=>{/* ignore on insecure origins */});
+    navigator.serviceWorker.register('sw.js').then(reg=>{ reg.update(); }).catch(()=>{/* ignore on insecure origins */});
+  });
+  // When a new service worker takes control, reload once so the latest code shows.
+  let _reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+    if(_reloaded)return;_reloaded=true;location.reload();
   });
 }
 </script>

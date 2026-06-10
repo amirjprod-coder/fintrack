@@ -1,6 +1,8 @@
-/* FinTrack service worker — offline cache of the app shell.
-   Bump CACHE when files change to force an update. */
-const CACHE = 'fintrack-v1';
+/* FinTrack service worker.
+   The HTML and manifest are always fetched network-first (so updates show up
+   immediately); only icons are served cache-first. Bump CACHE on every change
+   so old caches are purged and clients pick up the new version. */
+const CACHE = 'fintrack-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -23,17 +25,29 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // network-first for the HTML so updates show up; cache-first for static assets
-  if (e.request.mode === 'navigate') {
+  const url = new URL(e.request.url);
+  // Treat the page itself, the manifest, and any .html as "always try the network
+  // first" — don't rely on request.mode, which iOS Safari sets inconsistently.
+  const isAppShell =
+    e.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') ||
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.webmanifest');
+
+  if (isAppShell) {
     e.respondWith(
-      fetch(e.request).then(r => {
-        const copy = r.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return r;
-      }).catch(() => caches.match('./index.html'))
+      fetch(e.request, { cache: 'no-store' })
+        .then(r => {
+          const copy = r.clone();
+          caches.open(CACHE).then(c => c.put('./index.html', copy));
+          return r;
+        })
+        .catch(() => caches.match(e.request).then(c => c || caches.match('./index.html')))
     );
     return;
   }
+
+  // static assets (icons): cache-first, fall back to network
   e.respondWith(
     caches.match(e.request).then(cached => cached || fetch(e.request).then(r => {
       const copy = r.clone();
