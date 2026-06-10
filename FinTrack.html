@@ -83,6 +83,8 @@
   @media(max-width:640px){.grid.c3{grid-template-columns:1fr 1fr}}
 
   .stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+  .stat.tap{cursor:pointer;transition:border-color .15s,transform .1s}
+  .stat.tap:active{transform:scale(.98);border-color:var(--accent)}
   .stat .label{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
   .stat .value{font-size:24px;font-weight:800;margin-top:4px;letter-spacing:-.02em}
   .stat .delta{font-size:12px;margin-top:2px;font-weight:600}
@@ -117,18 +119,20 @@
   /* ---------- Lists ---------- */
   .list{display:flex;flex-direction:column;gap:8px}
   .item{
-    display:flex;align-items:center;gap:12px;background:var(--bg2);
-    border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+    display:flex;align-items:center;gap:10px;background:var(--bg2);
+    border:1px solid var(--line);border-radius:11px;padding:11px 12px;
   }
   .item .ic{
-    width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
+    width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
     font-size:17px;flex-shrink:0;background:var(--card2);
   }
   .item .meta{flex:1;min-width:0;cursor:pointer}
   .item .meta:active .t{color:var(--accent2)}
   .item .meta .t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .item .meta .s{font-size:12px;color:var(--muted);margin-top:1px}
-  .item .amt{font-weight:700;font-size:15px;white-space:nowrap}
+  .item .meta .s{font-size:12px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .amt{font-weight:700;font-size:14px;white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .item .edit{background:var(--card2);border:1px solid var(--line);border-radius:8px;font-size:13px;padding:5px 7px;flex-shrink:0;line-height:1}
+  .item .edit:active{border-color:var(--accent);transform:scale(.94)}
   .item .del{background:none;color:var(--muted2);font-size:18px;padding:2px 4px;flex-shrink:0}
   .item .del:active{color:var(--red)}
   .empty{text-align:center;color:var(--muted2);padding:30px 10px;font-size:14px}
@@ -190,7 +194,7 @@
     <div class="logo">₣</div>
     <div>
       <h1>FinTrack</h1>
-      <div class="sub">Budget · Expenses · Debt <span style="opacity:.55">· v2.0</span></div>
+      <div class="sub">Budget · Expenses · Debt <span style="opacity:.55">· v2.1</span></div>
     </div>
     <div class="spacer"></div>
     <button class="icon-btn" id="exportBtn" title="Export / Backup">⤓</button>
@@ -198,9 +202,9 @@
   </div>
   <nav class="tabs" id="tabs">
     <button data-v="dashboard" class="active">Dashboard</button>
+    <button data-v="income">💰 Income</button>
     <button data-v="transactions">Transactions</button>
     <button data-v="recurring">Recurring & Fixed</button>
-    <button data-v="income">Income</button>
     <button data-v="receipts">Receipts</button>
     <button data-v="reports">Reports</button>
     <button data-v="debt">Debt Paydown</button>
@@ -211,14 +215,14 @@
   <!-- ============ DASHBOARD ============ -->
   <section class="view active" id="v-dashboard">
     <div class="grid c3" style="margin-bottom:14px">
-      <div class="stat"><div class="label">Income (mo)</div><div class="value pos" id="d-income">$0</div><div class="delta neu" id="d-income-sub">this month</div></div>
-      <div class="stat"><div class="label">Expenses (mo)</div><div class="value neg" id="d-expense">$0</div><div class="delta neu" id="d-expense-sub">this month</div></div>
+      <div class="stat tap" onclick="go('income')"><div class="label">Income (mo)</div><div class="value pos" id="d-income">$0</div><div class="delta neu" id="d-income-sub">tap to edit ›</div></div>
+      <div class="stat tap" onclick="go('transactions')"><div class="label">Expenses (mo)</div><div class="value neg" id="d-expense">$0</div><div class="delta neu" id="d-expense-sub">this month</div></div>
       <div class="stat"><div class="label">Net Cash Flow</div><div class="value" id="d-net">$0</div><div class="delta neu" id="d-net-sub">income − expenses</div></div>
     </div>
 
     <div class="grid c2">
-      <div class="stat"><div class="label">Committed Monthly</div><div class="value" id="d-committed" style="font-size:20px">$0</div><div class="delta neu">recurring + fixed</div></div>
-      <div class="stat"><div class="label">Total Debt</div><div class="value neg" id="d-debt" style="font-size:20px">$0</div><div class="delta neu" id="d-debt-sub">across accounts</div></div>
+      <div class="stat tap" onclick="go('recurring')"><div class="label">Committed Monthly</div><div class="value" id="d-committed" style="font-size:20px">$0</div><div class="delta neu">recurring + fixed ›</div></div>
+      <div class="stat tap" onclick="go('debt')"><div class="label">Total Debt</div><div class="value neg" id="d-debt" style="font-size:20px">$0</div><div class="delta neu" id="d-debt-sub">across accounts ›</div></div>
     </div>
 
     <div class="card">
@@ -512,6 +516,7 @@ function txItem(t){
     <div class="ic" style="background:${m[2]}22;color:${m[2]}">${m[1]}</div>
     <div class="meta" onclick="openModal('tx','${t.id}')"><div class="t">${t.desc||t.cat}${rc}</div><div class="s">${t.cat} · ${fmtDate(t.date)}</div></div>
     <div class="amt ${t.type==='income'?'pos':'neg'}">${sign}${money(t.amount)}</div>
+    <button class="edit" onclick="openModal('tx','${t.id}')" title="Edit">✏️</button>
     <button class="del" onclick="delTx('${t.id}')">×</button>
   </div>`;
 }
@@ -536,6 +541,7 @@ function lineItem(name,sub,amt,color,emoji,delFn,id,kind){
     <div class="ic" style="background:${color}22;color:${color}">${emoji}</div>
     <div class="meta" onclick="openModal('${kind}','${id}')"><div class="t">${name}</div><div class="s">${sub}</div></div>
     <div class="amt">${money(amt)}</div>
+    <button class="edit" onclick="openModal('${kind}','${id}')" title="Edit">✏️</button>
     <button class="del" onclick="${delFn}('${id}')">×</button></div>`;
 }
 
@@ -543,16 +549,16 @@ function renderRecurring(){
   const c=monthlyCommitted();
   $('#r-fixed').textContent=money0(c.fixed);$('#r-subs').textContent=money0(c.subs);
   $('#r-fixed-list').innerHTML=state.fixed.length?state.fixed.map(f=>{const m=catMeta('expense',f.cat);
-    return lineItem(f.name,`${f.cat} · due day ${f.day||1} · ${money(f.amount)}/mo`,f.amount,m[2],m[1],'delFixed',f.id,'fixed');}).join(''):'<div class="empty">No fixed costs added.</div>';
+    return lineItem(f.name,`${f.cat} · due day ${f.day||1}`,f.amount,m[2],m[1],'delFixed',f.id,'fixed');}).join(''):'<div class="empty">No fixed costs added.</div>';
   $('#r-sub-list').innerHTML=state.recurring.length?state.recurring.map(r=>{const m=catMeta('expense',r.cat);const mo=freqToMonthly(r.amount,r.freq);
-    return lineItem(r.name,`${money(r.amount)}/${r.freq} → ${money(mo)}/mo`,mo,m[2],m[1],'delRec',r.id,'recurring');}).join(''):'<div class="empty">No subscriptions added.</div>';
+    return lineItem(r.name,`${money(r.amount)} / ${r.freq}`,mo,m[2],m[1],'delRec',r.id,'recurring');}).join(''):'<div class="empty">No subscriptions added.</div>';
 }
 
 function renderIncome(){
   const i=monthlyIncomeRecurring();
   $('#i-pay').textContent=money0(i.pay);$('#i-side').textContent=money0(i.side);
-  $('#i-pay-list').innerHTML=state.paychecks.length?state.paychecks.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#22c55e','💼','delPay',p.id,'paycheck')).join(''):'<div class="empty">No paychecks added.</div>';
-  $('#i-side-list').innerHTML=state.side.length?state.side.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#3b82f6','🚀','delSide',p.id,'side')).join(''):'<div class="empty">No side income added.</div>';
+  $('#i-pay-list').innerHTML=state.paychecks.length?state.paychecks.map(p=>lineItem(p.name,`${money(p.amount)} / ${p.freq}`,freqToMonthly(p.amount,p.freq),'#22c55e','💼','delPay',p.id,'paycheck')).join(''):'<div class="empty">No paychecks added.</div>';
+  $('#i-side-list').innerHTML=state.side.length?state.side.map(p=>lineItem(p.name,`${money(p.amount)} / ${p.freq}`,freqToMonthly(p.amount,p.freq),'#3b82f6','🚀','delSide',p.id,'side')).join(''):'<div class="empty">No side income added.</div>';
 }
 
 function renderReceipts(){
@@ -629,6 +635,7 @@ function renderDebt(){
       <div class="ic" style="background:#ef444422;color:#ef4444">💳</div>
       <div class="meta" onclick="openModal('debt','${d.id}')"><div class="t">${d.name}</div><div class="s">${d.apr}% APR · min ${money(d.min)}/mo</div></div>
       <div class="amt neg">${money(d.balance)}</div>
+      <button class="edit" onclick="openModal('debt','${d.id}')" title="Edit">✏️</button>
       <button class="del" onclick="delDebt('${d.id}')">×</button></div>`).join(''):'<div class="empty">No debts. 🎉</div>';
 }
 function calcPayoff(){
@@ -840,10 +847,14 @@ function viewReceipt(id){const r=state.receipts.find(x=>x.id===id);if(!r)return;
 /* ============================================================
    NAV + WIRING
    ============================================================ */
-$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  $$('#tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
-  $$('.view').forEach(v=>v.classList.remove('active'));$('#v-'+b.dataset.v).classList.add('active');
-  window.scrollTo(0,0);});
+function go(v){
+  $$('#tabs button').forEach(x=>x.classList.toggle('active',x.dataset.v===v));
+  $$('.view').forEach(s=>s.classList.toggle('active',s.id==='v-'+v));
+  // make sure the active tab is scrolled into view in the horizontal nav
+  const btn=$(`#tabs button[data-v="${v}"]`); if(btn&&btn.scrollIntoView) btn.scrollIntoView({inline:'center',block:'nearest'});
+  window.scrollTo(0,0);
+}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);});
 $('#fab').onclick=()=>openModal('tx');
 $('#t-filter-type').onchange=renderTransactions;
 $('#t-filter-cat').onchange=renderTransactions;

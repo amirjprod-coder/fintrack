@@ -2,7 +2,7 @@
    The HTML and manifest are always fetched network-first (so updates show up
    immediately); only icons are served cache-first. Bump CACHE on every change
    so old caches are purged and clients pick up the new version. */
-const CACHE = 'fintrack-v3';
+const CACHE = 'fintrack-v4';
 const ASSETS = [
   './',
   './index.html',
