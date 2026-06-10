@@ -124,7 +124,8 @@
     width:38px;height:38px;border-radius:10px;display:grid;place-items:center;
     font-size:17px;flex-shrink:0;background:var(--card2);
   }
-  .item .meta{flex:1;min-width:0}
+  .item .meta{flex:1;min-width:0;cursor:pointer}
+  .item .meta:active .t{color:var(--accent2)}
   .item .meta .t{font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .item .meta .s{font-size:12px;color:var(--muted);margin-top:1px}
   .item .amt{font-weight:700;font-size:15px;white-space:nowrap}
@@ -509,7 +510,7 @@ function txItem(t){
   const rc=t.receiptId?' 📎':'';
   return `<div class="item">
     <div class="ic" style="background:${m[2]}22;color:${m[2]}">${m[1]}</div>
-    <div class="meta"><div class="t">${t.desc||t.cat}${rc}</div><div class="s">${t.cat} · ${fmtDate(t.date)}</div></div>
+    <div class="meta" onclick="openModal('tx','${t.id}')"><div class="t">${t.desc||t.cat}${rc}</div><div class="s">${t.cat} · ${fmtDate(t.date)}</div></div>
     <div class="amt ${t.type==='income'?'pos':'neg'}">${sign}${money(t.amount)}</div>
     <button class="del" onclick="delTx('${t.id}')">×</button>
   </div>`;
@@ -530,10 +531,10 @@ function renderTransactions(){
   $('#t-filter-cat').value=cats.includes(cur)?cur:'all';
 }
 
-function lineItem(name,sub,amt,color,emoji,delFn,id){
+function lineItem(name,sub,amt,color,emoji,delFn,id,kind){
   return `<div class="item">
     <div class="ic" style="background:${color}22;color:${color}">${emoji}</div>
-    <div class="meta"><div class="t">${name}</div><div class="s">${sub}</div></div>
+    <div class="meta" onclick="openModal('${kind}','${id}')"><div class="t">${name}</div><div class="s">${sub}</div></div>
     <div class="amt">${money(amt)}</div>
     <button class="del" onclick="${delFn}('${id}')">×</button></div>`;
 }
@@ -542,16 +543,16 @@ function renderRecurring(){
   const c=monthlyCommitted();
   $('#r-fixed').textContent=money0(c.fixed);$('#r-subs').textContent=money0(c.subs);
   $('#r-fixed-list').innerHTML=state.fixed.length?state.fixed.map(f=>{const m=catMeta('expense',f.cat);
-    return lineItem(f.name,`${f.cat} · due day ${f.day||1} · ${money(f.amount)}/mo`,f.amount,m[2],m[1],'delFixed',f.id);}).join(''):'<div class="empty">No fixed costs added.</div>';
+    return lineItem(f.name,`${f.cat} · due day ${f.day||1} · ${money(f.amount)}/mo`,f.amount,m[2],m[1],'delFixed',f.id,'fixed');}).join(''):'<div class="empty">No fixed costs added.</div>';
   $('#r-sub-list').innerHTML=state.recurring.length?state.recurring.map(r=>{const m=catMeta('expense',r.cat);const mo=freqToMonthly(r.amount,r.freq);
-    return lineItem(r.name,`${money(r.amount)}/${r.freq} → ${money(mo)}/mo`,mo,m[2],m[1],'delRec',r.id);}).join(''):'<div class="empty">No subscriptions added.</div>';
+    return lineItem(r.name,`${money(r.amount)}/${r.freq} → ${money(mo)}/mo`,mo,m[2],m[1],'delRec',r.id,'recurring');}).join(''):'<div class="empty">No subscriptions added.</div>';
 }
 
 function renderIncome(){
   const i=monthlyIncomeRecurring();
   $('#i-pay').textContent=money0(i.pay);$('#i-side').textContent=money0(i.side);
-  $('#i-pay-list').innerHTML=state.paychecks.length?state.paychecks.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#22c55e','💼','delPay',p.id)).join(''):'<div class="empty">No paychecks added.</div>';
-  $('#i-side-list').innerHTML=state.side.length?state.side.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#3b82f6','🚀','delSide',p.id)).join(''):'<div class="empty">No side income added.</div>';
+  $('#i-pay-list').innerHTML=state.paychecks.length?state.paychecks.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#22c55e','💼','delPay',p.id,'paycheck')).join(''):'<div class="empty">No paychecks added.</div>';
+  $('#i-side-list').innerHTML=state.side.length?state.side.map(p=>lineItem(p.name,`${money(p.amount)}/${p.freq} → ${money(freqToMonthly(p.amount,p.freq))}/mo`,freqToMonthly(p.amount,p.freq),'#3b82f6','🚀','delSide',p.id,'side')).join(''):'<div class="empty">No side income added.</div>';
 }
 
 function renderReceipts(){
@@ -626,7 +627,7 @@ function renderDebt(){
   $('#db-list').innerHTML=state.debts.length?state.debts.map(d=>`
     <div class="item">
       <div class="ic" style="background:#ef444422;color:#ef4444">💳</div>
-      <div class="meta"><div class="t">${d.name}</div><div class="s">${d.apr}% APR · min ${money(d.min)}/mo</div></div>
+      <div class="meta" onclick="openModal('debt','${d.id}')"><div class="t">${d.name}</div><div class="s">${d.apr}% APR · min ${money(d.min)}/mo</div></div>
       <div class="amt neg">${money(d.balance)}</div>
       <button class="del" onclick="delDebt('${d.id}')">×</button></div>`).join(''):'<div class="empty">No debts. 🎉</div>';
 }
@@ -683,12 +684,16 @@ function calcPayoff(){
    MODALS (add forms)
    ============================================================ */
 let txType='expense';
+let editId=null, editKind=null;   // when set, the modal edits an existing record in place
+const ARR_OF={tx:'transactions',fixed:'fixed',recurring:'recurring',paycheck:'paychecks',side:'side',debt:'debts'};
 function catOptions(type){return CATS[type].map(c=>`<option value="${c[0]}">${c[1]} ${c[0]}</option>`).join('');}
 function freqOptions(sel){return ['weekly','biweekly','monthly','quarterly','yearly'].map(f=>`<option value="${f}" ${f===sel?'selected':''}>${f}</option>`).join('');}
 
-function openModal(kind){
+function openModal(kind,id){
   const body=$('#modalBody');
   const today=new Date().toISOString().slice(0,10);
+  const rec = id ? (state[ARR_OF[kind]]||[]).find(x=>x.id===id) : null;
+  editId = rec ? id : null; editKind = rec ? kind : null;
   if(kind==='tx'){
     body.innerHTML=`<h3>Add Transaction</h3>
       <div class="seg" id="m-type" style="margin-bottom:14px">
@@ -714,7 +719,7 @@ function openModal(kind){
       <div class="field"><label>Category</label><select id="m-cat">${catOptions('expense')}</select></div>
       <div class="field"><label>Due day of month</label><input id="m-day" type="number" min="1" max="31" value="1"></div>
       <button class="btn" onclick="saveFixed()">Save Fixed Cost</button>`;
-    setTimeout(()=>{$('#m-cat').value='Housing';},0);
+    if(!rec)setTimeout(()=>{$('#m-cat').value='Housing';},0);
   }
   else if(kind==='recurring'){
     body.innerHTML=`<h3>Add Recurring Expense</h3>
@@ -723,13 +728,14 @@ function openModal(kind){
       <div class="row"><div class="field"><label>Billing</label><select id="m-freq">${freqOptions('monthly')}</select></div>
       <div class="field"><label>Category</label><select id="m-cat">${catOptions('expense')}</select></div></div>
       <button class="btn" onclick="saveRec()">Save Subscription</button>`;
-    setTimeout(()=>{$('#m-cat').value='Subscriptions';},0);
+    if(!rec)setTimeout(()=>{$('#m-cat').value='Subscriptions';},0);
   }
   else if(kind==='paycheck'){
     body.innerHTML=`<h3>Add Paycheck</h3>
       <div class="field"><label>Source</label><input id="m-name" placeholder="e.g. Acme Corp" autofocus></div>
       <div class="field"><label>Net amount per paycheck</label><input id="m-amt" type="number" inputmode="decimal" placeholder="0.00"></div>
       <div class="field"><label>Frequency</label><select id="m-freq">${freqOptions('biweekly')}</select></div>
+      <p class="hint">💡 Get paid once a month or want to enter a flat monthly income? Set frequency to <b>Monthly</b> and type the full amount.</p>
       <button class="btn green" onclick="savePay()">Save Paycheck</button>`;
   }
   else if(kind==='side'){
@@ -747,31 +753,50 @@ function openModal(kind){
       <div class="field"><label>Min payment / mo</label><input id="m-min" type="number" inputmode="decimal" placeholder="0.00"></div></div>
       <button class="btn red" onclick="saveDebt()">Save Debt</button>`;
   }
+
+  // editing an existing record: switch labels to "Edit/Update" and pre-fill the form
+  if(rec){
+    const h=body.querySelector('h3'); if(h)h.textContent=h.textContent.replace('Add','Edit');
+    const btn=body.querySelector('button.btn'); if(btn)btn.textContent=btn.textContent.replace('Save','Update');
+    if(kind==='tx'){
+      txType=rec.type;
+      body.querySelectorAll('#m-type button').forEach(x=>x.className=(x.dataset.t===rec.type)?('on '+(rec.type==='expense'?'exp':'inc')):'');
+      $('#m-cat').innerHTML=catOptions(rec.type); $('#m-cat').value=rec.cat;
+      $('#m-amt').value=rec.amount; $('#m-desc').value=rec.desc||''; $('#m-date').value=rec.date; $('#m-rc').value=rec.receiptId||'';
+    } else if(kind==='fixed'){
+      $('#m-name').value=rec.name; $('#m-amt').value=rec.amount; $('#m-cat').value=rec.cat; $('#m-day').value=rec.day||1;
+    } else if(kind==='recurring'){
+      $('#m-name').value=rec.name; $('#m-amt').value=rec.amount; $('#m-freq').value=rec.freq; $('#m-cat').value=rec.cat;
+    } else if(kind==='paycheck'||kind==='side'){
+      $('#m-name').value=rec.name; $('#m-amt').value=rec.amount; $('#m-freq').value=rec.freq;
+    } else if(kind==='debt'){
+      $('#m-name').value=rec.name; $('#m-bal').value=rec.balance; $('#m-apr').value=rec.apr; $('#m-min').value=rec.min;
+    }
+  }
   $('#modalBg').classList.add('open');
 }
-function closeModal(){$('#modalBg').classList.remove('open');}
+function closeModal(){$('#modalBg').classList.remove('open');editId=null;editKind=null;}
 $('#modalBg').onclick=e=>{if(e.target.id==='modalBg')closeModal();};
 
-/* ---------- Save handlers ---------- */
+/* ---------- Save handlers (update existing record if editing, else add new) ---------- */
 function num(id){return parseFloat($(id).value)||0;}
+function commit(arrName,obj){
+  if(editId){const r=state[arrName].find(x=>x.id===editId);if(r)Object.assign(r,obj);}
+  else state[arrName].push(Object.assign({id:uid()},obj));
+}
+function finish(arrName,obj,noun){const e=!!editId;commit(arrName,obj);closeModal();renderAll();toast(noun+(e?' updated':' added'));}
 function saveTx(){const a=num('#m-amt');if(a<=0)return toast('Enter an amount');
-  state.transactions.push({id:uid(),type:txType,cat:$('#m-cat').value,amount:a,desc:$('#m-desc').value.trim(),date:$('#m-date').value,receiptId:$('#m-rc').value||null});
-  closeModal();renderAll();toast('Transaction added');}
+  finish('transactions',{type:txType,cat:$('#m-cat').value,amount:a,desc:$('#m-desc').value.trim(),date:$('#m-date').value,receiptId:$('#m-rc').value||null},'Transaction');}
 function saveFixed(){const a=num('#m-amt');if(a<=0||!$('#m-name').value.trim())return toast('Fill name & amount');
-  state.fixed.push({id:uid(),name:$('#m-name').value.trim(),amount:a,cat:$('#m-cat').value,day:parseInt($('#m-day').value)||1});
-  closeModal();renderAll();toast('Fixed cost added');}
+  finish('fixed',{name:$('#m-name').value.trim(),amount:a,cat:$('#m-cat').value,day:parseInt($('#m-day').value)||1},'Fixed cost');}
 function saveRec(){const a=num('#m-amt');if(a<=0||!$('#m-name').value.trim())return toast('Fill name & amount');
-  state.recurring.push({id:uid(),name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value,cat:$('#m-cat').value});
-  closeModal();renderAll();toast('Subscription added');}
+  finish('recurring',{name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value,cat:$('#m-cat').value},'Subscription');}
 function savePay(){const a=num('#m-amt');if(a<=0||!$('#m-name').value.trim())return toast('Fill source & amount');
-  state.paychecks.push({id:uid(),name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value});
-  closeModal();renderAll();toast('Paycheck added');}
+  finish('paychecks',{name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value},'Paycheck');}
 function saveSide(){const a=num('#m-amt');if(a<=0||!$('#m-name').value.trim())return toast('Fill source & amount');
-  state.side.push({id:uid(),name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value});
-  closeModal();renderAll();toast('Side income added');}
+  finish('side',{name:$('#m-name').value.trim(),amount:a,freq:$('#m-freq').value},'Side income');}
 function saveDebt(){const b=num('#m-bal');if(b<=0||!$('#m-name').value.trim())return toast('Fill name & balance');
-  state.debts.push({id:uid(),name:$('#m-name').value.trim(),balance:b,apr:num('#m-apr'),min:num('#m-min')});
-  closeModal();renderAll();toast('Debt added');}
+  finish('debts',{name:$('#m-name').value.trim(),balance:b,apr:num('#m-apr'),min:num('#m-min')},'Debt');}
 
 /* ---------- Delete handlers ---------- */
 function delTx(id){state.transactions=state.transactions.filter(t=>t.id!==id);renderAll();toast('Deleted');}
